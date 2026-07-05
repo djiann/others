@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>海角99 平價海鮮料理 - 線上點餐</title>
+  <style>
+    :root {
+      --primary: #0d6e8a;
+      --primary-dark: #094d61;
+      --accent: #e8a838;
+      --bg: #f4f8fa;
+      --card: #ffffff;
+      --text: #1a2b33;
+      --muted: #5a6f7a;
+      --border: #d8e6ec;
+      --spicy: #d64545;
+      --star: #e8a838;
+      --shadow: 0 2px 12px rgba(13, 110, 138, 0.1);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --toolbar-height: 96px;
+      --fs-title: 1.35rem;
+      --fs-item: 0.95rem;
+      --fs-price: 0.95rem;
+      --fs-cat: 1rem;
+      --fs-cat-btn: 0.82rem;
+      --fs-btn: 0.9rem;
+      --fs-qty-btn: 30px;
+    }
+
+    body.large-text {
+      --fs-title: 1.55rem;
+      --fs-item: 1.15rem;
+      --fs-price: 1.1rem;
+      --fs-cat: 1.15rem;
+      --fs-cat-btn: 0.95rem;
+      --fs-btn: 1rem;
+      --fs-qty-btn: 36px;
+      --toolbar-height: 108px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: calc(88px + var(--safe-bottom));
+    }
+
+    /* Header */
+    .header {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      color: #fff;
+      padding: 20px 16px 16px;
+    }
+
+    .header h1 {
+      font-size: var(--fs-title);
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .header .subtitle {
+      font-size: 0.85rem;
+      opacity: 0.9;
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .version-badge {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 4px;
+      background: rgba(255,255,255,0.2);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+    }
+
+    .header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 12px;
+      gap: 10px;
+    }
+
+    .table-input {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255,255,255,0.15);
+      border-radius: 8px;
+      padding: 6px 12px;
+    }
+
+    .table-input label {
+      font-size: 0.9rem;
+      white-space: nowrap;
+    }
+
+    .table-input input {
+      width: 60px;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 1rem;
+      text-align: center;
+      background: #fff;
+      color: var(--text);
+    }
+
+    .font-toggle {
+      padding: 6px 12px;
+      border: 1.5px solid rgba(255,255,255,0.5);
+      border-radius: 8px;
+      background: rgba(255,255,255,0.15);
+      color: #fff;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .font-toggle.active {
+      background: #fff;
+      color: var(--primary);
+      border-color: #fff;
+    }
+
+    /* Sticky toolbar: search + category nav */
+    .sticky-toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 150;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+      padding-top: 10px;
+    }
+
+    .search-box {
+      padding: 0 16px 8px;
+      position: relative;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 11px 40px 11px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 1rem;
+      background: var(--card);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    body.large-text .search-box input {
+      font-size: 1.1rem;
+      padding: 13px 44px 13px 14px;
+    }
+
+    .search-box input:focus {
+      border-color: var(--primary);
+    }
+
+    .search-box input::placeholder {
+      color: #9ab0ba;
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 24px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 28px;
+      height: 28px;
+      border: none;
+      border-radius: 50%;
+      background: var(--border);
+      color: var(--muted);
+      font-size: 1rem;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+
+    .search-clear.visible { display: flex; }
+
+    .search-result-hint {
+      padding: 0 16px 6px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: none;
+    }
+
+    .search-result-hint.visible { display: block; }
+
+    /* Notices */
+    .notices {
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .notice {
+      font-size: 0.8rem;
+      color: var(--muted);
+      padding: 8px 12px;
+      background: #fff8e6;
+      border-left: 3px solid var(--accent);
+      border-radius: 0 6px 6px 0;
+    }
+
+    .notice.warn {
+      background: #fff0f0;
+      border-left-color: var(--spicy);
+      color: #8b3030;
+    }
+
+    /* Preferences */
+    .prefs {
+      margin: 0 16px 12px;
+      background: var(--card);
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .prefs h3 {
+      font-size: 0.9rem;
+      color: var(--primary);
+      margin-bottom: 10px;
+    }
+
+    .pref-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .pref-group:last-child { margin-bottom: 0; }
+
+    .pref-label {
+      width: 100%;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .pref-btn {
+      flex: 1;
+      min-width: calc(33% - 6px);
+      padding: 8px 6px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      font-size: var(--fs-btn);
+      cursor: pointer;
+      transition: all 0.15s;
+      text-align: center;
+    }
+
+    .pref-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    /* Category nav */
+    .cat-nav {
+      display: flex;
+      overflow-x: auto;
+      gap: 8px;
+      padding: 4px 16px 12px;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .cat-nav::-webkit-scrollbar { display: none; }
+
+    .cat-nav button {
+      flex-shrink: 0;
+      padding: 8px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 20px;
+      background: var(--card);
+      font-size: var(--fs-cat-btn);
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+
+    .cat-nav button.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    /* Menu sections */
+    .menu { padding: 0 16px 16px; }
+
+    .category {
+      margin-bottom: 16px;
+    }
+
+    .category.hidden { display: none; }
+
+    .category-title {
+      font-size: var(--fs-cat);
+      font-weight: 700;
+      color: var(--primary-dark);
+      padding: 10px 0 8px;
+      border-bottom: 2px solid var(--accent);
+      margin-bottom: 8px;
+      scroll-margin-top: calc(var(--toolbar-height) + 8px);
+    }
+
+    .item.hidden { display: none; }
+
+    .search-empty {
+      display: none;
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    body.large-text .search-empty { font-size: 1.1rem; }
+
+    .search-empty.visible { display: block; }
+
+    .item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--card);
+      border-radius: 10px;
+      margin-bottom: 6px;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      transition: background 0.15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .item.selected {
+      background: #e8f4f8;
+      outline: 2px solid var(--primary);
+      outline-offset: -2px;
+    }
+
+    .item-check {
+      width: 22px;
+      height: 22px;
+      border: 2px solid var(--border);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.15s;
+      font-size: 14px;
+      color: transparent;
+    }
+
+    .item.selected .item-check {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .item-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .item-name {
+      font-size: var(--fs-item);
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    .badge.spicy { color: var(--spicy); }
+    .badge.star { color: var(--star); }
+
+    .item-note {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    .item-price {
+      font-size: var(--fs-price);
+      font-weight: 700;
+      color: var(--primary);
+      white-space: nowrap;
+    }
+
+    .qty-control {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .item.selected .qty-control { display: flex; }
+
+    .qty-btn {
+      width: var(--fs-qty-btn);
+      height: var(--fs-qty-btn);
+      border: none;
+      border-radius: 8px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 1.1rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+
+    .qty-btn:active { opacity: 0.8; }
+
+    .qty-num {
+      width: 28px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    /* Footer contact */
+    .contact {
+      margin: 8px 16px 24px;
+      background: var(--card);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+
+    .contact h3 {
+      font-size: 0.95rem;
+      color: var(--primary);
+      margin-bottom: 10px;
+    }
+
+    .contact a {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--primary);
+      text-decoration: none;
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .contact .address {
+      font-size: 0.85rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .contact .address a {
+      font-size: 0.85rem;
+      font-weight: 400;
+    }
+
+    /* Sticky cart bar */
+    .cart-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      padding: 10px 16px calc(10px + var(--safe-bottom));
+      z-index: 200;
+      box-shadow: 0 -4px 16px rgba(0,0,0,0.1);
+    }
+
+    .cart-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .cart-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .cart-count {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .cart-total {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--primary-dark);
+    }
+
+    .cart-detail {
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .cart-actions {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 10px;
+      font-size: var(--fs-btn);
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: opacity 0.15s;
+    }
+
+    .btn:active { opacity: 0.85; }
+
+    .btn-outline {
+      background: #fff;
+      color: var(--primary);
+      border: 1.5px solid var(--primary);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    /* Order modal */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 300;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-overlay.open { display: flex; }
+
+    .modal {
+      background: var(--card);
+      width: 100%;
+      max-width: 480px;
+      max-height: 80vh;
+      border-radius: 16px 16px 0 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      animation: slideUp 0.25s ease;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-header h2 {
+      font-size: 1.05rem;
+      color: var(--primary);
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      font-size: 1.5rem;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 4px 8px;
+      line-height: 1;
+    }
+
+    .modal-body {
+      padding: 16px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .order-line {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      font-size: 0.9rem;
+      border-bottom: 1px dashed var(--border);
+    }
+
+    .order-line .name { flex: 1; }
+    .order-line .amt { font-weight: 600; color: var(--primary); white-space: nowrap; margin-left: 8px; }
+
+    .order-totals {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 2px solid var(--border);
+    }
+
+    .order-totals .row {
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 0;
+      font-size: 0.9rem;
+    }
+
+    .order-totals .row.grand {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--primary-dark);
+      padding-top: 8px;
+    }
+
+    .modal-footer {
+      padding: 12px 16px calc(12px + var(--safe-bottom));
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+    }
+
+    .modal-footer .btn { flex: 1; text-align: center; }
+
+  </style>
+</head>
+<body>
+
+  <header class="header">
+    <h1>海角99 平價海鮮料理</h1>
+    <p class="subtitle">線上點餐系統 <span class="version-badge" id="appVersion">V0.0</span></p>
+    <div class="header-row">
+      <div class="table-input">
+        <label for="tableNo">桌號</label>
+        <input type="text" id="tableNo" placeholder="例: 5" inputmode="numeric" maxlength="4">
+      </div>
+      <button type="button" class="font-toggle" id="fontToggle" aria-pressed="false">大字模式</button>
+    </div>
+  </header>
+
+  <div class="notices">
+    <div class="notice">白飯內用免費，外帶白飯小 → $15</div>
+    <div class="notice">本菜單酌收一成清潔費 10%</div>
+    <div class="notice warn">※ 注意：點菜最好一次點足，加菜須等 30–40 分鐘</div>
+  </div>
+
+  <div class="prefs">
+    <h3>口味偏好</h3>
+    <div class="pref-group">
+      <span class="pref-label">口味</span>
+      <button class="pref-btn active" data-group="taste" data-value="清淡">清淡</button>
+      <button class="pref-btn" data-group="taste" data-value="偏鹹">偏鹹</button>
+    </div>
+    <div class="pref-group">
+      <span class="pref-label">辣度</span>
+      <button class="pref-btn active" data-group="spice" data-value="不要辣">不要辣</button>
+      <button class="pref-btn" data-group="spice" data-value="小辣">小辣</button>
+      <button class="pref-btn" data-group="spice" data-value="大辣">大辣</button>
+    </div>
+  </div>
+
+  <div class="sticky-toolbar" id="stickyToolbar">
+    <div class="search-box">
+      <input type="search" id="searchInput" placeholder="搜尋菜名，例如：蛤蜊、排骨…" autocomplete="off" enterkeyhint="search">
+      <button type="button" class="search-clear" id="searchClear" aria-label="清除搜尋">&times;</button>
+    </div>
+    <p class="search-result-hint" id="searchHint"></p>
+    <nav class="cat-nav" id="catNav"></nav>
+  </div>
+
+  <main class="menu" id="menu"></main>
+  <div class="search-empty" id="searchEmpty">找不到符合的菜色，請試試其他關鍵字</div>
+
+  <footer class="contact">
+    <h3>店家資訊</h3>
+    <a href="tel:036589711">📞 訂購專線：03-6589711</a>
+    <p class="address">
+      店址：新竹縣竹北市東興路1段15號<br>
+      <a href="https://maps.google.com/?q=新竹縣竹北市東興路1段15號" target="_blank" rel="noopener">📍 開啟 Google 地圖</a>
+    </p>
+  </footer>
+
+  <div class="cart-bar">
+    <div class="cart-summary">
+      <div class="cart-info">
+        <div class="cart-count" id="cartCount">尚未點餐</div>
+        <div class="cart-total" id="cartTotal">$0</div>
+        <div class="cart-detail" id="cartDetail">含清潔費 10%</div>
+      </div>
+      <div class="cart-actions">
+        <button class="btn btn-outline" id="btnDetail" disabled>明細</button>
+        <button class="btn btn-primary" id="btnCopy" disabled>複製訂單</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>訂單明細</h2>
+        <button class="modal-close" id="modalClose">&times;</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" id="btnCopyModal">複製訂單</button>
+        <button class="btn btn-primary" id="btnCall">撥打訂餐</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MENU = [
+      {
+        id: 'chef',
+        name: '主廚推薦',
+        items: [
+          { name: '脆皮美佛手', price: 880 },
+          { name: '清蒸石斑', price: 880 },
+        ]
+      },
+      {
+        id: 'stir',
+        name: '熱炒類',
+        items: [
+          { name: '時蔬炒牛肉', price: 169 },
+          { name: '時蔬炒羊肉', price: 169 },
+          { name: '宮保皮蛋', price: 169 },
+          { name: '招牌豆腐', price: 169 },
+          { name: '客家茄子', price: 169, spicy: true },
+          { name: '麻婆豆腐', price: 169, spicy: true },
+          { name: '清炒杏鮑菇', price: 169 },
+          { name: '塔香螺肉', price: 199 },
+          { name: '五更腸旺', price: 199, spicy: true },
+          { name: '泡菜松阪肉', price: 199, spicy: true },
+          { name: '黃金豆腐', price: 199 },
+          { name: '苦瓜鹹蛋', price: 199 },
+          { name: '蔥花蛋', price: 199 },
+          { name: '香煎菜脯蛋', price: 220 },
+          { name: '蟹黃豆腐煲', price: 260 },
+          { name: '皮蛋地瓜葉', price: 260 },
+          { name: '薑絲大腸', price: 260 },
+          { name: '宮保雞丁', price: 260, spicy: true },
+          { name: '滑蛋蝦仁', price: 260 },
+          { name: '魚香烘蛋', price: 260 },
+          { name: '客家小炒', price: 260 },
+          { name: '避風塘螃蟹', price: 260 },
+          { name: '螃蟹炒蛋', price: 260 },
+          { name: '金莎中卷', price: 260 },
+          { name: '川味回鍋肉', price: 260, spicy: true },
+          { name: '蔥爆牛肉', price: 260 },
+          { name: '蔥爆肥腸', price: 260 },
+          { name: '塔香蛤蜊', price: 260 },
+          { name: '豆豉鮮蚵', price: 260 },
+          { name: '醬爆海瓜子', price: 260 },
+          { name: '皮蛋碎牛肉', price: 299 },
+          { name: '鬼馬牛肉片', price: 299 },
+          { name: '茄腸煲', price: 299 },
+          { name: '麻油松阪肉', price: 299 },
+          { name: '蒜泥雪花牛', price: 299 },
+          { name: '水煮辣肥牛', price: 299, spicy: true },
+          { name: '鹹蛋杏鮑菇', price: 299 },
+          { name: '腰果蝦球', price: 299 },
+          { name: '腰果雞丁', price: 299 },
+          { name: '蒜泥白肉', price: 299 },
+          { name: '蔥爆鹹豬肉', price: 299 },
+          { name: '清炒魚片', price: 299 },
+          { name: '金莎魚片', price: 299 },
+          { name: '糖醋魚片', price: 299 },
+          { name: '生炒軟絲', price: 320 },
+          { name: '梅干扣肉', price: 320 },
+          { name: '橙汁排骨', price: 320 },
+          { name: '糖醋排骨', price: 320 },
+          { name: '金莎排骨', price: 320 },
+          { name: '川燙白蝦', price: 320, note: '7 隻' },
+          { name: '油條鮮蚵', price: 320 },
+        ]
+      },
+      {
+        id: 'grill',
+        name: '燒烤類',
+        items: [
+          { name: '烤下巴', price: 220 },
+          { name: '烤鹹豬肉', price: 280 },
+          { name: '烤秋刀魚', price: 320, note: '2 尾' },
+        ]
+      },
+      {
+        id: 'teppan',
+        name: '三杯鐵板',
+        items: [
+          { name: '鐵板豆腐', price: 250 },
+          { name: '三杯杏鮑菇', price: 299 },
+          { name: '三杯雞', price: 299 },
+          { name: '黑椒牛肉片', price: 299, spicy: true },
+          { name: '三杯中卷', price: 299 },
+          { name: '三杯田雞', price: 380 },
+        ]
+      },
+      {
+        id: 'noodle',
+        name: '麵食類',
+        items: [
+          { name: '肉絲炒飯', price: 129 },
+          { name: '肉絲炒麵', price: 129 },
+          { name: '牛肉炒飯', price: 139 },
+          { name: '沙茶牛肉炒麵', price: 139 },
+          { name: '招牌炒米粉', price: 139 },
+          { name: '煉奶銀絲卷', price: 220 },
+        ]
+      },
+      {
+        id: 'cold',
+        name: '冷盤類',
+        items: [
+          { name: '蟹肉棒沙拉', price: 149 },
+          { name: '生魚片', price: 260 },
+          { name: '口水雞', price: 260, spicy: true },
+          { name: '泡菜油雞', price: 260 },
+          { name: '魚蛋沙拉', price: 280 },
+          { name: '日式和風鱈魚肝', price: 320 },
+        ]
+      },
+      {
+        id: 'crispy',
+        name: '香酥類',
+        items: [
+          { name: '拔絲地瓜', price: 220 },
+          { name: '脆皮豆腐', price: 220 },
+          { name: '月亮蝦餅', price: 299 },
+          { name: '脆皮肥腸', price: 299 },
+          { name: '花枝丸', price: 299, note: '6 顆' },
+          { name: '蚵仔酥', price: 299 },
+          { name: '鳳梨蝦球', price: 299, note: '6 顆' },
+          { name: '椒鹽水晶魚', price: 299 },
+          { name: '香酥芋頭鴨', price: 320 },
+          { name: '椒鹽軟絲', price: 320 },
+          { name: '椒鹽田雞', price: 380 },
+          { name: '酥炸鹹豬肉', price: 380 },
+          { name: '椒鹽鱈魚', price: 460 },
+        ]
+      },
+      {
+        id: 'appetizer',
+        name: '下酒菜',
+        items: [
+          { name: '芋香芋片', price: 179 },
+          { name: '椒鹽龍珠', price: 250 },
+          { name: '椒鹽松阪肉', price: 260 },
+          { name: '椒麻轟炸雞', price: 299, spicy: true },
+          { name: '鹹酥蝦', price: 320, note: '5 隻' },
+          { name: '胡椒鳳螺', price: 320, spicy: true },
+        ]
+      },
+      {
+        id: 'steam',
+        name: '清蒸類',
+        items: [
+          { name: '豆酥鮮魚', price: 360 },
+          { name: '清蒸鮮魚', price: 360 },
+          { name: '剁椒蒸魚', price: 360, spicy: true },
+          { name: '蒜泥草蝦', price: 450, note: '5 隻' },
+          { name: '清蒸鱈魚', price: 460 },
+          { name: '豆酥鱈魚', price: 460 },
+          { name: '糖醋全魚', price: 499 },
+          { name: '紅燒全魚', price: 499 },
+          { name: '酒蒸蛤蜊', price: 499 },
+          { name: '蒜泥生蠔', price: 500, star: true, note: '5 顆' },
+        ]
+      },
+      {
+        id: 'soup',
+        name: '小湯類',
+        items: [
+          { name: '味噌鮮魚湯', price: 250 },
+          { name: '冬瓜蛤蜊湯', price: 250 },
+          { name: '酸菜肚片湯', price: 299 },
+        ]
+      },
+      {
+        id: 'hotpot',
+        name: '火鍋類',
+        items: [
+          { name: '辣椒土雞鍋', price: 599, spicy: true },
+          { name: '砂鍋鮮魚鍋', price: 599 },
+          { name: '螃蟹海鮮鍋', price: 599 },
+        ]
+      },
+      {
+        id: 'veg',
+        name: '蔬菜類',
+        items: [
+          { name: '四季青菜', price: 169 },
+          { name: '清炒地瓜葉', price: 169 },
+          { name: '樹子炒水蓮', price: 180, star: true },
+          { name: '蛤蜊絲瓜', price: 180 },
+          { name: '麻油蛋水蓮', price: 220 },
+          { name: '清炒甘蔗筍', price: 250 },
+          { name: '豆酥高麗菜', price: 250, star: true },
+        ]
+      },
+    ];
+
+    const APP_VERSION = 'V0.0';
+    const SERVICE_RATE = 0.1;
+    const cart = {};
+    const prefs = { taste: '清淡', spice: '不要辣' };
+    let searchQuery = '';
+    let scrollSpyPaused = false;
+
+    function itemKey(catId, idx) {
+      return `${catId}-${idx}`;
+    }
+
+    function renderNav() {
+      const nav = document.getElementById('catNav');
+      nav.innerHTML = MENU.map(c =>
+        `<button type="button" data-cat="${c.id}">${c.name}</button>`
+      ).join('');
+      nav.querySelector('button').classList.add('active');
+      nav.addEventListener('click', e => {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        setActiveCategory(btn.dataset.cat, true);
+      });
+    }
+
+    function setActiveCategory(catId, scrollTo) {
+      const nav = document.getElementById('catNav');
+      nav.querySelectorAll('button').forEach(b => {
+        const isActive = b.dataset.cat === catId;
+        b.classList.toggle('active', isActive);
+        if (isActive && scrollTo) {
+          b.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        }
+      });
+      if (scrollTo) {
+        scrollSpyPaused = true;
+        const target = document.getElementById(`cat-${catId}`);
+        if (target) {
+          const top = target.getBoundingClientRect().top + window.scrollY - getToolbarOffset();
+          window.scrollTo({ top, behavior: 'smooth' });
+          setTimeout(() => { scrollSpyPaused = false; }, 600);
+        } else {
+          scrollSpyPaused = false;
+        }
+      }
+    }
+
+    function getToolbarOffset() {
+      const toolbar = document.getElementById('stickyToolbar');
+      return toolbar ? toolbar.offsetHeight + 8 : 100;
+    }
+
+    function applySearch(query) {
+      searchQuery = query.trim().toLowerCase();
+      const isSearching = searchQuery.length > 0;
+      let matchCount = 0;
+
+      document.querySelectorAll('.category').forEach(section => {
+        let visibleInCat = 0;
+        section.querySelectorAll('.item').forEach(itemEl => {
+          const name = itemEl.dataset.name || '';
+          const match = !isSearching || name.includes(searchQuery);
+          itemEl.classList.toggle('hidden', !match);
+          if (match) {
+            visibleInCat++;
+            matchCount++;
+          }
+        });
+        section.classList.toggle('hidden', isSearching && visibleInCat === 0);
+      });
+
+      document.getElementById('searchEmpty').classList.toggle('visible', isSearching && matchCount === 0);
+      document.getElementById('searchHint').classList.toggle('visible', isSearching && matchCount > 0);
+      document.getElementById('searchHint').textContent = isSearching
+        ? `找到 ${matchCount} 道符合的菜色`
+        : '';
+      document.getElementById('searchClear').classList.toggle('visible', isSearching);
+
+      if (isSearching && matchCount > 0) {
+        const firstVisible = document.querySelector('.category:not(.hidden)');
+        if (firstVisible) setActiveCategory(firstVisible.id.replace('cat-', ''), false);
+      }
+    }
+
+    function initScrollSpy() {
+      const observer = new IntersectionObserver(entries => {
+        if (scrollSpyPaused || searchQuery) return;
+        const visible = entries
+          .filter(e => e.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+        if (visible.length > 0) {
+          const catId = visible[0].target.id.replace('cat-', '');
+          setActiveCategory(catId, false);
+        }
+      }, {
+        rootMargin: `-${getToolbarOffset()}px 0px -55% 0px`,
+        threshold: [0, 0.1, 0.25]
+      });
+
+      document.querySelectorAll('.category').forEach(section => observer.observe(section));
+    }
+
+    function initLargeText() {
+      const toggle = document.getElementById('fontToggle');
+      const saved = localStorage.getItem('haijiao99-large-text') === '1';
+      if (saved) {
+        document.body.classList.add('large-text');
+        toggle.classList.add('active');
+        toggle.setAttribute('aria-pressed', 'true');
+        toggle.textContent = '大字 ✓';
+      }
+      toggle.addEventListener('click', () => {
+        const on = document.body.classList.toggle('large-text');
+        toggle.classList.toggle('active', on);
+        toggle.setAttribute('aria-pressed', on ? 'true' : 'false');
+        toggle.textContent = on ? '大字 ✓' : '大字模式';
+        localStorage.setItem('haijiao99-large-text', on ? '1' : '0');
+      });
+    }
+
+    function renderMenu() {
+      const menu = document.getElementById('menu');
+      menu.innerHTML = MENU.map(cat => `
+        <section class="category" id="cat-${cat.id}">
+          <h2 class="category-title">${cat.name}</h2>
+          ${cat.items.map((item, idx) => {
+            const key = itemKey(cat.id, idx);
+            return `
+              <div class="item" data-key="${key}" data-name="${item.name}" data-price="${item.price}">
+                <div class="item-check">✓</div>
+                <div class="item-info">
+                  <div class="item-name">
+                    ${item.name}
+                    ${item.spicy ? '<span class="badge spicy">🌶️</span>' : ''}
+                    ${item.star ? '<span class="badge star">★</span>' : ''}
+                  </div>
+                  ${item.note ? `<div class="item-note">${item.note}</div>` : ''}
+                </div>
+                <div class="item-price">$${item.price}</div>
+                <div class="qty-control">
+                  <button class="qty-btn qty-minus" aria-label="減少">−</button>
+                  <span class="qty-num">1</span>
+                  <button class="qty-btn qty-plus" aria-label="增加">+</button>
+                </div>
+              </div>`;
+          }).join('')}
+        </section>
+      `).join('');
+
+      menu.addEventListener('click', e => {
+        const itemEl = e.target.closest('.item');
+        if (!itemEl) return;
+        const key = itemEl.dataset.key;
+
+        if (e.target.closest('.qty-minus')) {
+          e.stopPropagation();
+          if (cart[key] > 1) {
+            cart[key]--;
+            itemEl.querySelector('.qty-num').textContent = cart[key];
+            updateTotals();
+          } else {
+            delete cart[key];
+            itemEl.classList.remove('selected');
+            updateTotals();
+          }
+          return;
+        }
+
+        if (e.target.closest('.qty-plus')) {
+          e.stopPropagation();
+          cart[key] = (cart[key] || 0) + 1;
+          itemEl.classList.add('selected');
+          itemEl.querySelector('.qty-num').textContent = cart[key];
+          updateTotals();
+          return;
+        }
+
+        if (cart[key]) {
+          delete cart[key];
+          itemEl.classList.remove('selected');
+        } else {
+          cart[key] = 1;
+          itemEl.classList.add('selected');
+          itemEl.querySelector('.qty-num').textContent = '1';
+        }
+        updateTotals();
+      });
+    }
+
+    function getItemInfo(key) {
+      const [catId, idx] = key.split('-');
+      const cat = MENU.find(c => c.id === catId);
+      const item = cat.items[Number(idx)];
+      return { name: item.name, price: item.price, category: cat.name };
+    }
+
+    function calcTotals() {
+      let subtotal = 0;
+      let count = 0;
+      const lines = [];
+
+      for (const [key, qty] of Object.entries(cart)) {
+        const info = getItemInfo(key);
+        const lineTotal = info.price * qty;
+        subtotal += lineTotal;
+        count += qty;
+        lines.push({ ...info, qty, lineTotal });
+      }
+
+      const service = Math.round(subtotal * SERVICE_RATE);
+      const total = subtotal + service;
+      return { subtotal, service, total, count, lines };
+    }
+
+    function formatMoney(n) {
+      return '$' + n.toLocaleString('zh-TW');
+    }
+
+    function updateTotals() {
+      const { subtotal, service, total, count } = calcTotals();
+      const hasItems = count > 0;
+
+      document.getElementById('cartCount').textContent = hasItems
+        ? `已選 ${count} 項 · 小計 ${formatMoney(subtotal)}`
+        : '尚未點餐';
+      document.getElementById('cartTotal').textContent = formatMoney(total);
+      document.getElementById('cartDetail').textContent = hasItems
+        ? `清潔費 ${formatMoney(service)}（10%）`
+        : '含清潔費 10%';
+
+      document.getElementById('btnDetail').disabled = !hasItems;
+      document.getElementById('btnCopy').disabled = !hasItems;
+    }
+
+    function buildOrderText() {
+      const { subtotal, service, total, lines } = calcTotals();
+      const tableNo = document.getElementById('tableNo').value.trim();
+      let text = '【海角99 平價海鮮料理 點餐單】\n';
+      if (tableNo) text += `桌號：${tableNo}\n`;
+      text += `口味：${prefs.taste}　辣度：${prefs.spice}\n`;
+      text += '────────────────\n';
+
+      for (const line of lines) {
+        const qtyStr = line.qty > 1 ? ` x${line.qty}` : '';
+        text += `${line.name}${qtyStr}　${formatMoney(line.lineTotal)}\n`;
+      }
+
+      text += '────────────────\n';
+      text += `小計：${formatMoney(subtotal)}\n`;
+      text += `清潔費（10%）：${formatMoney(service)}\n`;
+      text += `合計：${formatMoney(total)}\n`;
+      text += '────────────────\n';
+      text += '訂購專線：03-6589711\n';
+      text += '店址：新竹縣竹北市東興路1段15號\n';
+      text += `系統版本：${APP_VERSION}`;
+      return text;
+    }
+
+    function showModal() {
+      const { subtotal, service, total, lines } = calcTotals();
+      const tableNo = document.getElementById('tableNo').value.trim();
+
+      let html = '';
+      if (tableNo) html += `<div class="order-line"><span class="name">桌號：${tableNo}</span></div>`;
+      html += `<div class="order-line"><span class="name">口味：${prefs.taste}　辣度：${prefs.spice}</span></div>`;
+      html += '<div style="margin:8px 0"></div>';
+
+      for (const line of lines) {
+        const qtyStr = line.qty > 1 ? ` x${line.qty}` : '';
+        html += `<div class="order-line"><span class="name">${line.name}${qtyStr}</span><span class="amt">${formatMoney(line.lineTotal)}</span></div>`;
+      }
+
+      html += `<div class="order-totals">
+        <div class="row"><span>小計</span><span>${formatMoney(subtotal)}</span></div>
+        <div class="row"><span>清潔費（10%）</span><span>${formatMoney(service)}</span></div>
+        <div class="row grand"><span>合計</span><span>${formatMoney(total)}</span></div>
+      </div>`;
+
+      document.getElementById('modalBody').innerHTML = html;
+      document.getElementById('modal').classList.add('open');
+    }
+
+    async function copyOrder() {
+      const text = buildOrderText();
+      try {
+        await navigator.clipboard.writeText(text);
+        alert('訂單已複製！可貼給服務人員或透過訊息傳送。');
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        alert('訂單已複製！');
+      }
+    }
+
+    document.querySelectorAll('.pref-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const group = btn.dataset.group;
+        document.querySelectorAll(`.pref-btn[data-group="${group}"]`).forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        prefs[group] = btn.dataset.value;
+      });
+    });
+
+    document.getElementById('btnDetail').addEventListener('click', showModal);
+    document.getElementById('btnCopy').addEventListener('click', copyOrder);
+    document.getElementById('btnCopyModal').addEventListener('click', copyOrder);
+    document.getElementById('btnCall').addEventListener('click', () => {
+      window.location.href = 'tel:036589711';
+    });
+    document.getElementById('modalClose').addEventListener('click', () => {
+      document.getElementById('modal').classList.remove('open');
+    });
+    document.getElementById('modal').addEventListener('click', e => {
+      if (e.target === document.getElementById('modal')) {
+        document.getElementById('modal').classList.remove('open');
+      }
+    });
+
+    const searchInput = document.getElementById('searchInput');
+    searchInput.addEventListener('input', () => applySearch(searchInput.value));
+    document.getElementById('searchClear').addEventListener('click', () => {
+      searchInput.value = '';
+      applySearch('');
+      searchInput.focus();
+    });
+
+    renderNav();
+    renderMenu();
+    initLargeText();
+    initScrollSpy();
+    document.getElementById('appVersion').textContent = APP_VERSION;
+    updateTotals();
+  </script>
+</body>
+</html>
