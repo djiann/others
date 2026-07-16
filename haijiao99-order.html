@@ -676,12 +676,17 @@
 
   <div class="notices">
     <div class="notice">白飯內用免費，外帶白飯小 → $15</div>
-    <div class="notice">本菜單酌收一成清潔費 10%</div>
+    <div class="notice">內用酌收一成清潔費 10%；外帶免清潔費</div>
     <div class="notice warn">※ 注意：點菜最好一次點足，加菜須等 30–40 分鐘</div>
   </div>
 
   <div class="prefs">
-    <h3>口味偏好</h3>
+    <h3>用餐方式</h3>
+    <div class="pref-group">
+      <button class="pref-btn active" data-group="dining" data-value="內用">內用</button>
+      <button class="pref-btn" data-group="dining" data-value="外帶">外帶</button>
+    </div>
+    <h3 style="margin-top:14px">口味偏好</h3>
     <div class="pref-group">
       <span class="pref-label">口味</span>
       <button class="pref-btn active" data-group="taste" data-value="清淡">清淡</button>
@@ -721,7 +726,7 @@
       <div class="cart-info">
         <div class="cart-count" id="cartCount">尚未點餐</div>
         <div class="cart-total" id="cartTotal">$0</div>
-        <div class="cart-detail" id="cartDetail">含清潔費 10%</div>
+        <div class="cart-detail" id="cartDetail">內用含清潔費 10%</div>
       </div>
       <div class="cart-actions">
         <button class="btn btn-outline" id="btnDetail" disabled>明細</button>
@@ -939,7 +944,7 @@
     const APP_VERSION = 'V0.0';
     const SERVICE_RATE = 0.1;
     const cart = {};
-    const prefs = { taste: '清淡', spice: '不要辣' };
+    const prefs = { dining: '內用', taste: '清淡', spice: '不要辣' };
     let searchQuery = '';
     let scrollSpyPaused = false;
 
@@ -1144,9 +1149,10 @@
         lines.push({ ...info, qty, lineTotal });
       }
 
-      const service = Math.round(subtotal * SERVICE_RATE);
+      const isTakeout = prefs.dining === '外帶';
+      const service = isTakeout ? 0 : Math.round(subtotal * SERVICE_RATE);
       const total = subtotal + service;
-      return { subtotal, service, total, count, lines };
+      return { subtotal, service, total, count, lines, isTakeout };
     }
 
     function formatMoney(n) {
@@ -1154,25 +1160,32 @@
     }
 
     function updateTotals() {
-      const { subtotal, service, total, count } = calcTotals();
+      const { subtotal, service, total, count, isTakeout } = calcTotals();
       const hasItems = count > 0;
 
       document.getElementById('cartCount').textContent = hasItems
         ? `已選 ${count} 項 · 小計 ${formatMoney(subtotal)}`
         : '尚未點餐';
       document.getElementById('cartTotal').textContent = formatMoney(total);
-      document.getElementById('cartDetail').textContent = hasItems
-        ? `清潔費 ${formatMoney(service)}（10%）`
-        : '含清潔費 10%';
+      if (isTakeout) {
+        document.getElementById('cartDetail').textContent = hasItems
+          ? '外帶免清潔費'
+          : '外帶免清潔費';
+      } else {
+        document.getElementById('cartDetail').textContent = hasItems
+          ? `清潔費 ${formatMoney(service)}（10%）`
+          : '內用含清潔費 10%';
+      }
 
       document.getElementById('btnDetail').disabled = !hasItems;
       document.getElementById('btnCopy').disabled = !hasItems;
     }
 
     function buildOrderText() {
-      const { subtotal, service, total, lines } = calcTotals();
+      const { subtotal, service, total, lines, isTakeout } = calcTotals();
       const tableNo = document.getElementById('tableNo').value.trim();
       let text = '【海角99 平價海鮮料理 點餐單】\n';
+      text += `用餐：${prefs.dining}\n`;
       if (tableNo) text += `桌號：${tableNo}\n`;
       text += `口味：${prefs.taste}　辣度：${prefs.spice}\n`;
       text += '────────────────\n';
@@ -1184,7 +1197,11 @@
 
       text += '────────────────\n';
       text += `小計：${formatMoney(subtotal)}\n`;
-      text += `清潔費（10%）：${formatMoney(service)}\n`;
+      if (isTakeout) {
+        text += '清潔費：免收（外帶）\n';
+      } else {
+        text += `清潔費（10%）：${formatMoney(service)}\n`;
+      }
       text += `合計：${formatMoney(total)}\n`;
       text += '────────────────\n';
       text += '訂購專線：03-6589711\n';
@@ -1194,10 +1211,11 @@
     }
 
     function showModal() {
-      const { subtotal, service, total, lines } = calcTotals();
+      const { subtotal, service, total, lines, isTakeout } = calcTotals();
       const tableNo = document.getElementById('tableNo').value.trim();
 
       let html = '';
+      html += `<div class="order-line"><span class="name">用餐：${prefs.dining}</span></div>`;
       if (tableNo) html += `<div class="order-line"><span class="name">桌號：${tableNo}</span></div>`;
       html += `<div class="order-line"><span class="name">口味：${prefs.taste}　辣度：${prefs.spice}</span></div>`;
       html += '<div style="margin:8px 0"></div>';
@@ -1207,9 +1225,13 @@
         html += `<div class="order-line"><span class="name">${line.name}${qtyStr}</span><span class="amt">${formatMoney(line.lineTotal)}</span></div>`;
       }
 
+      const serviceRow = isTakeout
+        ? `<div class="row"><span>清潔費</span><span>免收（外帶）</span></div>`
+        : `<div class="row"><span>清潔費（10%）</span><span>${formatMoney(service)}</span></div>`;
+
       html += `<div class="order-totals">
         <div class="row"><span>小計</span><span>${formatMoney(subtotal)}</span></div>
-        <div class="row"><span>清潔費（10%）</span><span>${formatMoney(service)}</span></div>
+        ${serviceRow}
         <div class="row grand"><span>合計</span><span>${formatMoney(total)}</span></div>
       </div>`;
 
@@ -1239,6 +1261,7 @@
         document.querySelectorAll(`.pref-btn[data-group="${group}"]`).forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         prefs[group] = btn.dataset.value;
+        if (group === 'dining') updateTotals();
       });
     });
 
